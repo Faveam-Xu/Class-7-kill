@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-ui: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-serif-sc: 'Noto Serif SC', Georgia, serif;
+    --font-brush: 'Ma Shan Zheng', 'Noto Serif SC', cursive;
+    --font-xiaowei: 'ZCOOL XiaoWei', 'Noto Serif SC', serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-ui);
+    background-color: #111215;
+    color: #f3efe6;
+  }
+}
+
+.font-serif-sc {
+  font-family: var(--font-serif-sc);
+}
+
+.font-brush {
+  font-family: var(--font-brush);
+}
+
+.font-xiaowei {
+  font-family: var(--font-xiaowei);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for dark studio panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(200, 162, 83, 0.22);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(200, 162, 83, 0.42);
+}
+
+/* Custom range slider for precision framing controls */
+input[type='range'].studio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+
+input[type='range'].studio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #d8b566;
+  border: 2px solid #16181c;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type='range'].studio-range::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+/* 3D card perspective helpers */
+.card-stage-perspective {
+  perspective: 1400px;
+}
+
+.card-3d-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-face-front,
+.card-face-back {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.card-face-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-3d-inner {
+    transition: none;
+  }
+}
