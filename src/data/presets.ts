@@ -380,6 +380,16 @@ export const DEFAULT_IMAGE_TRANSFORM = {
   vignette: 10,
 };
 
+export const DEFAULT_INGAME_IMAGE_TRANSFORM = {
+  x: 0,
+  y: 0,
+  scale: 1.04,
+  rotation: 0,
+  brightness: 100,
+  contrast: 103,
+  vignette: 10,
+};
+
 export const DEFAULT_TYPOGRAPHY = {
   nameFont: 'brush' as CardFontId,
   titleFont: 'brush' as CardFontId,
@@ -389,6 +399,10 @@ export const DEFAULT_TYPOGRAPHY = {
   skillFontSize: 23,
   skillPanelOpacity: 0.76,
   skillPanelHeight: 28,
+  skillHorizontalAlign: 'indent' as const,
+  skillVerticalAlign: 'top' as const,
+  skillPlaqueGap: 10,
+  skillPlaqueOffsetY: 0,
 };
 
 export const PRESET_CARDS: GeneralCardData[] = [
@@ -435,6 +449,10 @@ export const PRESET_CARDS: GeneralCardData[] = [
       brightness: 101,
       contrast: 103,
       vignette: 10,
+    },
+    inGameImageTransform: {
+      ...DEFAULT_INGAME_IMAGE_TRANSFORM,
+      y: -12,
     },
     typography: {
       ...DEFAULT_TYPOGRAPHY,
@@ -487,6 +505,11 @@ export const PRESET_CARDS: GeneralCardData[] = [
       brightness: 101,
       contrast: 103,
       vignette: 8,
+    },
+    inGameImageTransform: {
+      ...DEFAULT_INGAME_IMAGE_TRANSFORM,
+      x: 8,
+      y: -16,
     },
     typography: {
       ...DEFAULT_TYPOGRAPHY,
@@ -556,6 +579,12 @@ export const PRESET_CARDS: GeneralCardData[] = [
       contrast: 105,
       vignette: 14,
     },
+    inGameImageTransform: {
+      ...DEFAULT_INGAME_IMAGE_TRANSFORM,
+      y: -18,
+      brightness: 102,
+      contrast: 105,
+    },
     typography: {
       ...DEFAULT_TYPOGRAPHY,
       nameFont: 'zhimang',
@@ -610,6 +639,10 @@ export const PRESET_CARDS: GeneralCardData[] = [
       contrast: 103,
       vignette: 10,
     },
+    inGameImageTransform: {
+      ...DEFAULT_INGAME_IMAGE_TRANSFORM,
+      y: -10,
+    },
     typography: {
       ...DEFAULT_TYPOGRAPHY,
       nameFont: 'longcang',
@@ -663,6 +696,12 @@ export const PRESET_CARDS: GeneralCardData[] = [
       brightness: 102,
       contrast: 104,
       vignette: 12,
+    },
+    inGameImageTransform: {
+      ...DEFAULT_INGAME_IMAGE_TRANSFORM,
+      y: -12,
+      brightness: 102,
+      contrast: 104,
     },
     typography: {
       ...DEFAULT_TYPOGRAPHY,

@@ -28,8 +28,10 @@ interface CardStageProps {
   exportScale: 1 | 2 | 3;
   onExportScaleChange: (scale: 1 | 2 | 3) => void;
   onUpdateTransform: (partial: Partial<ImageTransform>) => void;
+  onUpdateInGameTransform: (partial: Partial<ImageTransform>) => void;
   onChangeIdentity: (identity: InGameIdentity) => void;
   onResetTransform: () => void;
+  onResetInGameTransform: () => void;
   onSaveToDeck: () => void;
   justSaved: boolean;
 }
@@ -41,8 +43,10 @@ export function CardStage({
   exportScale,
   onExportScaleChange,
   onUpdateTransform,
+  onUpdateInGameTransform,
   onChangeIdentity,
   onResetTransform,
+  onResetInGameTransform,
   onSaveToDeck,
   justSaved,
 }: CardStageProps) {
@@ -334,7 +338,7 @@ export function CardStage({
                     width={CARD_BASE_WIDTH}
                     height={CARD_BASE_HEIGHT}
                     className="block w-full h-full"
-                    aria-label="三国杀武将牌经典卡背预览"
+                    aria-label="七班杀武将牌经典卡背预览"
                   />
                 </div>
               </div>
@@ -440,8 +444,8 @@ export function CardStage({
           fontsLoaded={fontsLoaded}
           exportScale={exportScale}
           onExportScaleChange={onExportScaleChange}
-          onUpdateTransform={onUpdateTransform}
-          onResetTransform={onResetTransform}
+          onUpdateTransform={onUpdateInGameTransform}
+          onResetTransform={onResetInGameTransform}
           onChangeIdentity={onChangeIdentity}
           onSaveToDeck={onSaveToDeck}
           justSaved={justSaved}

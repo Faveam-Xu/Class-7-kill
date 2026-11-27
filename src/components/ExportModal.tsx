@@ -6,6 +6,7 @@ import {
   FileCode2,
   FileJson,
   FileText,
+  Github,
   Image as ImageIcon,
   Monitor,
   X,
@@ -24,6 +25,7 @@ interface ExportModalProps {
   card: GeneralCardData;
   exportScale: 1 | 2 | 3;
   onExportScaleChange: (scale: 1 | 2 | 3) => void;
+  onOpenGitHubSync?: () => void;
   onClose: () => void;
 }
 
@@ -31,6 +33,7 @@ export function ExportModal({
   card,
   exportScale,
   onExportScaleChange,
+  onOpenGitHubSync,
   onClose,
 }: ExportModalProps) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -242,6 +245,26 @@ export function ExportModal({
               </button>
             </div>
           </div>
+
+          {/* Section 3: GitHub Cloud Sync Shortcut */}
+          {onOpenGitHubSync && (
+            <div className="pt-2 border-t border-white/8 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-xs font-semibold text-[#d8b566]">三、云端武将库同步</h3>
+                <p className="text-[11px] text-[#8c8880] mt-0.5">
+                  授权 GitHub 账号，将整个武将库直接保存至你的 GitHub 仓库或从云端拉取恢复
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenGitHubSync}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#1b1d22] border border-[#c8a253]/50 text-[#f5dda0] hover:bg-[#c8a253]/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Github className="w-3.5 h-3.5" />
+                <span>同步武将库到 GitHub</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

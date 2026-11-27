@@ -90,6 +90,8 @@ export function InGameStage({
     };
   }, [card, loadedImage]);
 
+  const activeTransform = card.inGameImageTransform ?? card.imageTransform;
+
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -97,12 +99,12 @@ export function InGameStage({
         active: true,
         startX: e.clientX,
         startY: e.clientY,
-        originX: card.imageTransform.x,
-        originY: card.imageTransform.y,
+        originX: activeTransform.x,
+        originY: activeTransform.y,
       };
       setIsDragging(true);
     },
-    [card.imageTransform.x, card.imageTransform.y]
+    [activeTransform.x, activeTransform.y]
   );
 
   const handlePointerMove = useCallback(
@@ -136,11 +138,11 @@ export function InGameStage({
       const delta = e.deltaY < 0 ? 0.04 : -0.04;
       const nextScale = Math.max(
         0.5,
-        Math.min(2.5, Number((card.imageTransform.scale + delta).toFixed(2)))
+        Math.min(2.5, Number((activeTransform.scale + delta).toFixed(2)))
       );
       onUpdateTransform({ scale: nextScale });
     },
-    [card.imageTransform.scale, onUpdateTransform]
+    [activeTransform.scale, onUpdateTransform]
   );
 
   const handleExport = async () => {

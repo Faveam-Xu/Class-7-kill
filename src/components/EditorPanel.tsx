@@ -1,7 +1,11 @@
 import React, { useRef, useState } from 'react';
 import {
+  AlignCenterVertical,
+  AlignLeft,
+  AlignStartVertical,
   ArrowDown,
   ArrowUp,
+  Copy,
   ImagePlus,
   Minus,
   Plus,
@@ -25,19 +29,26 @@ import type {
   FactionId,
   GeneralCardData,
   ImageTransform,
+  SkillHorizontalAlign,
   SkillTagType,
+  SkillVerticalAlign,
 } from '../types/card';
+import type { StageMode } from './CardStage';
 
 type EditorTab = 'identity' | 'artwork' | 'skills' | 'layout';
 
 interface EditorPanelProps {
   card: GeneralCardData;
+  stageMode: StageMode;
+  onStageModeChange: (mode: StageMode) => void;
   onChangeCard: (updater: (prev: GeneralCardData) => GeneralCardData) => void;
   onResetTransform: () => void;
 }
 
 export function EditorPanel({
   card,
+  stageMode,
+  onStageModeChange,
   onChangeCard,
   onResetTransform,
 }: EditorPanelProps) {
@@ -47,6 +58,11 @@ export function EditorPanel({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
 
+  const activeTransform: ImageTransform =
+    stageMode === 'ingame'
+      ? card.inGameImageTransform ?? card.imageTransform
+      : card.imageTransform;
+
   const updateField = <K extends keyof GeneralCardData>(
     key: K,
     value: GeneralCardData[K]
@@ -55,11 +71,38 @@ export function EditorPanel({
   };
 
   const updateTransform = (partial: Partial<ImageTransform>) => {
-    onChangeCard((prev) => ({
-      ...prev,
-      imageTransform: { ...prev.imageTransform, ...partial },
-      updatedAt: Date.now(),
-    }));
+    if (stageMode === 'ingame') {
+      onChangeCard((prev) => ({
+        ...prev,
+        inGameImageTransform: {
+          ...(prev.inGameImageTransform ?? prev.imageTransform),
+          ...partial,
+        },
+        updatedAt: Date.now(),
+      }));
+    } else {
+      onChangeCard((prev) => ({
+        ...prev,
+        imageTransform: { ...prev.imageTransform, ...partial },
+        updatedAt: Date.now(),
+      }));
+    }
+  };
+
+  const handleCopyOtherTransform = () => {
+    if (stageMode === 'ingame') {
+      onChangeCard((prev) => ({
+        ...prev,
+        inGameImageTransform: { ...prev.imageTransform },
+        updatedAt: Date.now(),
+      }));
+    } else {
+      onChangeCard((prev) => ({
+        ...prev,
+        imageTransform: { ...(prev.inGameImageTransform ?? prev.imageTransform) },
+        updatedAt: Date.now(),
+      }));
+    }
   };
 
   const updateTypography = (partial: Partial<CardTypography>) => {
@@ -107,6 +150,13 @@ export function EditorPanel({
           imageUrl: reader.result as string,
           imageTransform: {
             ...prev.imageTransform,
+            x: 0,
+            y: 0,
+            scale: 1,
+            rotation: 0,
+          },
+          inGameImageTransform: {
+            ...(prev.inGameImageTransform ?? prev.imageTransform),
             x: 0,
             y: 0,
             scale: 1,
@@ -606,6 +656,13 @@ export function EditorPanel({
                             scale: 1.06,
                             rotation: 0,
                           },
+                          inGameImageTransform: {
+                            ...(prev.inGameImageTransform ?? prev.imageTransform),
+                            x: 0,
+                            y: -12,
+                            scale: 1.04,
+                            rotation: 0,
+                          },
                           updatedAt: Date.now(),
                         }))
                       }
@@ -636,7 +693,54 @@ export function EditorPanel({
             <div className="border-t border-white/8" />
 
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-[#ece7dc]">构图与光影微调</h3>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#ece7dc]">
+                    构图与光影微调（独立保存）
+                  </h3>
+                  <p className="text-[11px] text-[#8a867e] mt-0.5">
+                    实卡与局内立绘位置完全独立，调整一侧不影响另一侧
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyOtherTransform}
+                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded-md bg-[#111215] border border-white/10 text-[#bdb8ac] hover:border-[#c8a253]/50 hover:text-[#f5dda0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title={
+                    stageMode === 'card'
+                      ? '将局内构图复制到实卡'
+                      : '将实卡构图复制到局内'
+                  }
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{stageMode === 'card' ? '同步局内' : '同步实卡'}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#111215] border border-white/8">
+                <button
+                  type="button"
+                  onClick={() => onStageModeChange('card')}
+                  className={`py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                    stageMode === 'card'
+                      ? 'bg-[#c8a253] text-[#14120e] font-semibold'
+                      : 'text-[#a39f96] hover:text-white'
+                  }`}
+                >
+                  实卡立绘位置
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onStageModeChange('ingame')}
+                  className={`py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                    stageMode === 'ingame'
+                      ? 'bg-[#c8a253] text-[#14120e] font-semibold'
+                      : 'text-[#a39f96] hover:text-white'
+                  }`}
+                >
+                  局内立绘位置
+                </button>
+              </div>
 
               {(
                 [
@@ -698,7 +802,7 @@ export function EditorPanel({
                   },
                 ] as const
               ).map((item) => {
-                const value = card.imageTransform[item.key];
+                const value = activeTransform[item.key];
                 return (
                   <label key={item.key} className="block space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
@@ -744,6 +848,90 @@ export function EditorPanel({
                 <Plus className="w-3.5 h-3.5" />
                 <span>添加技能</span>
               </button>
+            </div>
+
+            {/* Quick Skill & Description Alignment Controls */}
+            <div className="p-3 rounded-xl bg-[#111215] border border-white/8 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#e6e1d6]">
+                  <AlignLeft className="w-3.5 h-3.5 text-[#c8a253]" />
+                  <span>技能名与描述对齐</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTypography({
+                      skillHorizontalAlign: 'indent',
+                      skillVerticalAlign: 'top',
+                      skillPlaqueGap: 10,
+                      skillPlaqueOffsetY: 0,
+                    })
+                  }
+                  className="inline-flex items-center gap-1 text-[11px] text-[#c8a253] hover:text-[#f2d68a] cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>一键默认对齐</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'indent', label: '经典缩进' },
+                    { id: 'flush', label: '全行齐平' },
+                    { id: 'stacked', label: '独立换行' },
+                  ] as Array<{ id: SkillHorizontalAlign; label: string }>
+                ).map((opt) => {
+                  const active = (card.typography.skillHorizontalAlign ?? 'indent') === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => updateTypography({ skillHorizontalAlign: opt.id })}
+                      className={`py-1.5 text-xs rounded-md border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#c8a253]/20 border-[#c8a253] text-[#f5dda0] font-semibold'
+                          : 'bg-[#16181c] border-white/8 text-[#a39f96] hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(card.typography.skillHorizontalAlign ?? 'indent') !== 'stacked' && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'top', label: '顶部对齐', icon: AlignStartVertical },
+                      { id: 'middle', label: '垂直居中对齐', icon: AlignCenterVertical },
+                    ] as Array<{
+                      id: SkillVerticalAlign;
+                      label: string;
+                      icon: typeof AlignStartVertical;
+                    }>
+                  ).map((opt) => {
+                    const Icon = opt.icon;
+                    const active = (card.typography.skillVerticalAlign ?? 'top') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateTypography({ skillVerticalAlign: opt.id })}
+                        className={`inline-flex items-center justify-center gap-1.5 py-1.5 text-xs rounded-md border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#c8a253]/20 border-[#c8a253] text-[#f5dda0] font-semibold'
+                            : 'bg-[#16181c] border-white/8 text-[#a39f96] hover:text-white'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {card.skills.length === 0 ? (
@@ -1088,6 +1276,123 @@ export function EditorPanel({
                   value={card.typography.skillPanelHeight}
                   onChange={(e) =>
                     updateTypography({ skillPanelHeight: Number(e.target.value) })
+                  }
+                  className="studio-range w-full"
+                />
+              </label>
+
+              <div className="space-y-2.5 pt-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-[#e6e1d6]">技能名与描述对齐方式</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateTypography({
+                        skillHorizontalAlign: 'indent',
+                        skillVerticalAlign: 'top',
+                        skillPlaqueGap: 10,
+                        skillPlaqueOffsetY: 0,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 text-[11px] text-[#c8a253] hover:text-[#f2d68a] cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>复位对齐</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'indent', label: '经典缩进' },
+                      { id: 'flush', label: '全行齐平' },
+                      { id: 'stacked', label: '独立换行' },
+                    ] as Array<{ id: SkillHorizontalAlign; label: string }>
+                  ).map((opt) => {
+                    const active = (card.typography.skillHorizontalAlign ?? 'indent') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => updateTypography({ skillHorizontalAlign: opt.id })}
+                        className={`py-1.5 text-xs rounded-md border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#c8a253]/20 border-[#c8a253] text-[#f5dda0] font-semibold'
+                            : 'bg-[#111215] border-white/10 text-[#a39f96] hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {(card.typography.skillHorizontalAlign ?? 'indent') !== 'stacked' && (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { id: 'top', label: '名牌顶部对齐' },
+                        { id: 'middle', label: '名牌垂直居中' },
+                      ] as Array<{ id: SkillVerticalAlign; label: string }>
+                    ).map((opt) => {
+                      const active = (card.typography.skillVerticalAlign ?? 'top') === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => updateTypography({ skillVerticalAlign: opt.id })}
+                          className={`py-1.5 text-xs rounded-md border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#c8a253]/20 border-[#c8a253] text-[#f5dda0] font-semibold'
+                              : 'bg-[#111215] border-white/10 text-[#a39f96] hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <label className="block space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#b8b3a8]">技能名牌与描述间距</span>
+                  <span className="font-mono-tabular text-[#d8b566]">
+                    {card.typography.skillPlaqueGap ?? 10} px
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-6}
+                  max={44}
+                  step={1}
+                  value={card.typography.skillPlaqueGap ?? 10}
+                  onChange={(e) =>
+                    updateTypography({ skillPlaqueGap: Number(e.target.value) })
+                  }
+                  className="studio-range w-full"
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-[#b8b3a8]">技能名牌纵向微调</span>
+                  <span className="font-mono-tabular text-[#d8b566]">
+                    {(card.typography.skillPlaqueOffsetY ?? 0) > 0
+                      ? `+${card.typography.skillPlaqueOffsetY}`
+                      : card.typography.skillPlaqueOffsetY ?? 0}{' '}
+                    px
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={-14}
+                  max={14}
+                  step={1}
+                  value={card.typography.skillPlaqueOffsetY ?? 0}
+                  onChange={(e) =>
+                    updateTypography({ skillPlaqueOffsetY: Number(e.target.value) })
                   }
                   className="studio-range w-full"
                 />

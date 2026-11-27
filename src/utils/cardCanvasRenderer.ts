@@ -1462,9 +1462,22 @@ export function renderGeneralCardToCanvas(
 
   const plaqueX = 64;
   const plaqueW = 148; // tip reaches x = 212
-  const textBaseX = panelX + 26; // x = 192 for lines 2+
-  const firstLineIndent = 30; // line 1 starts at x = 222 right after chevron tip!
-  const textFullW = panelX + panelW - textBaseX - 18;
+  const horizAlign = card.typography.skillHorizontalAlign ?? 'indent';
+  const vertAlign = card.typography.skillVerticalAlign ?? 'top';
+  const plaqueGap = card.typography.skillPlaqueGap ?? 10;
+  const plaqueOffsetY = card.typography.skillPlaqueOffsetY ?? 0;
+
+  const panelInnerLeft = panelX + 26; // x = 192
+  const plaqueRightEdge = plaqueX + plaqueW; // x = 212
+  const textBaseX =
+    horizAlign === 'flush'
+      ? Math.max(panelInnerLeft, plaqueRightEdge + plaqueGap)
+      : panelInnerLeft;
+  const firstLineIndent =
+    horizAlign === 'indent'
+      ? Math.max(0, plaqueRightEdge + plaqueGap - textBaseX)
+      : 0;
+  const textFullW = Math.max(180, panelX + panelW - textBaseX - 18);
 
   let fontSize = card.typography.skillFontSize;
   const minFontSize = 14;
@@ -1479,6 +1492,8 @@ export function renderGeneralCardToCanvas(
   const measureLayout = (fs: number) => {
     const lh = fs * 1.3;
     const gap = Math.max(7, Math.min(15, fs * 0.56));
+    const plaqueH = Math.max(40, Math.min(47, fs * 1.85));
+    const stackedGap = Math.max(2, Math.min(20, plaqueGap * 0.6));
     const blocks: MeasuredSkillBlock[] = card.skills.map((skill) => {
       const tokens = tokenizeSkillDescription(skill);
       const lines = wrapRichTokensWithFirstLineIndent(
@@ -1489,8 +1504,11 @@ export function renderGeneralCardToCanvas(
         fs,
         bodyFont
       );
-      const minPlaqueH = Math.max(40, fs * 1.82);
-      const h = Math.max(minPlaqueH, lines.length * lh);
+      const textH = lines.length * lh;
+      const h =
+        horizAlign === 'stacked'
+          ? plaqueH + stackedGap + textH
+          : Math.max(plaqueH, textH);
       return { skill, lines, height: h };
     });
     const totalH =
@@ -1525,10 +1543,28 @@ export function renderGeneralCardToCanvas(
 
   measuredBlocks.forEach((block) => {
     const plaqueH = Math.max(40, Math.min(47, fontSize * 1.85));
+    const textBlockH = block.lines.length * lineHeight;
+    const stackedGap = Math.max(2, Math.min(20, plaqueGap * 0.6));
+
+    let plaqueY: number;
+    let textStartY: number;
+
+    if (horizAlign === 'stacked') {
+      plaqueY = cursorY + plaqueOffsetY;
+      textStartY = cursorY + plaqueH + stackedGap;
+    } else if (vertAlign === 'middle') {
+      const centerY = cursorY + block.height * 0.5;
+      plaqueY = centerY - plaqueH * 0.5 + plaqueOffsetY;
+      textStartY = centerY - textBlockH * 0.5;
+    } else {
+      plaqueY = cursorY - 5 + plaqueOffsetY;
+      textStartY = cursorY + 1;
+    }
+
     drawAuthenticSkillPlaque(
       ctx,
       plaqueX,
-      cursorY - 5,
+      plaqueY,
       plaqueW,
       plaqueH,
       block.skill.name,
@@ -1541,7 +1577,7 @@ export function renderGeneralCardToCanvas(
     ctx.textBaseline = 'top';
     block.lines.forEach((line, lineIdx) => {
       let tx = textBaseX + line.indent;
-      const ty = cursorY + lineIdx * lineHeight + 1;
+      const ty = textStartY + lineIdx * lineHeight;
       for (const tok of line.tokens) {
         ctx.font = resolveCanvasFont(bodyFont, fontSize, tok.bold);
         ctx.fillStyle = tok.color;
@@ -1844,7 +1880,7 @@ export function renderCardBackToCanvas(canvas: HTMLCanvasElement) {
 
   drawVerticalCalligraphy(
     ctx,
-    '三國殺',
+    '七班杀',
     cx,
     cy - 84,
     82,

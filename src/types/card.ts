@@ -51,6 +51,10 @@ export interface ImageTransform {
   vignette: number;
 }
 
+export type SkillHorizontalAlign = 'indent' | 'flush' | 'stacked';
+
+export type SkillVerticalAlign = 'top' | 'middle';
+
 export interface CardTypography {
   nameFont: CardFontId;
   titleFont: CardFontId;
@@ -60,6 +64,10 @@ export interface CardTypography {
   skillFontSize: number;
   skillPanelOpacity: number;
   skillPanelHeight: number;
+  skillHorizontalAlign: SkillHorizontalAlign;
+  skillVerticalAlign: SkillVerticalAlign;
+  skillPlaqueGap: number;
+  skillPlaqueOffsetY: number;
 }
 
 export interface GeneralCardData {
@@ -84,6 +92,7 @@ export interface GeneralCardData {
   expansionSeal: string;
   imageUrl: string;
   imageTransform: ImageTransform;
+  inGameImageTransform: ImageTransform;
   typography: CardTypography;
   updatedAt: number;
 }

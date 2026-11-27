@@ -447,9 +447,10 @@ export function renderInGamePortraitToCanvas(
   ctx.fillStyle = fallbackBg;
   ctx.fillRect(innerX, innerY, innerW, innerH);
 
-  // Render User Portrait with exact imageTransform
+  // Render User Portrait with independent inGameImageTransform
+  const tf = card.inGameImageTransform ?? card.imageTransform;
   if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 0) {
-    const { x, y, scale, rotation, brightness, contrast } = card.imageTransform;
+    const { x, y, scale, rotation, brightness, contrast } = tf;
     const imgRatio = portraitImg.naturalWidth / portraitImg.naturalHeight;
     const boxRatio = innerW / innerH;
     let drawW: number;
@@ -472,6 +473,23 @@ export function renderInGamePortraitToCanvas(
     ctx.scale(scale, scale);
     ctx.drawImage(portraitImg, -drawW * 0.5, -drawH * 0.48, drawW, drawH);
     ctx.restore();
+  }
+
+  // Optional radial vignette matching slider
+  if (tf.vignette > 0) {
+    const vAlpha = Math.min(0.85, (tf.vignette / 100) * 0.72);
+    const vig = ctx.createRadialGradient(
+      W * 0.5,
+      H * 0.46,
+      innerW * 0.34,
+      W * 0.5,
+      H * 0.48,
+      innerH * 0.62
+    );
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, `rgba(6,5,4,${vAlpha.toFixed(2)})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(innerX, innerY, innerW, innerH);
   }
 
   // Dying/0-HP desaturated dark tint like real SanGuoSha

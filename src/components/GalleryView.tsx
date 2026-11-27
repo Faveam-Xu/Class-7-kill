@@ -4,6 +4,7 @@ import {
   Download,
   FileJson,
   FolderOpen,
+  Github,
   Plus,
   Trash2,
   Upload,
@@ -21,6 +22,8 @@ interface GalleryViewProps {
   onDuplicateCard?: (card: GeneralCardData) => void;
   onDeleteCard?: (id: string) => void;
   onImportJson?: (imported: GeneralCardData[]) => void;
+  onOpenGitHubSync?: () => void;
+  githubUserLogin?: string | null;
 }
 
 export function GalleryView({
@@ -31,6 +34,8 @@ export function GalleryView({
   onDuplicateCard,
   onDeleteCard,
   onImportJson,
+  onOpenGitHubSync,
+  githubUserLogin,
 }: GalleryViewProps) {
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [importFeedback, setImportFeedback] = useState('');
@@ -104,6 +109,19 @@ export function GalleryView({
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {mode === 'deck' && (
             <>
+              {onOpenGitHubSync && (
+                <button
+                  type="button"
+                  onClick={onOpenGitHubSync}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#1b1d22] border border-[#c8a253]/45 text-[#f5dda0] hover:bg-[#c8a253]/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Github className="w-3.5 h-3.5" />
+                  <span>
+                    {githubUserLogin ? `GitHub 同步 (@${githubUserLogin})` : '同步到 GitHub'}
+                  </span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => importInputRef.current?.click()}

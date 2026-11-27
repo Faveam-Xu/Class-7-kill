@@ -4,8 +4,10 @@ import { CardStage, type StageMode } from './components/CardStage';
 import { EditorPanel } from './components/EditorPanel';
 import { ExportModal } from './components/ExportModal';
 import { GalleryView } from './components/GalleryView';
+import { GitHubSyncModal, type GitHubAuthState } from './components/GitHubSyncModal';
 import {
   DEFAULT_IMAGE_TRANSFORM,
+  DEFAULT_INGAME_IMAGE_TRANSFORM,
   DEFAULT_TYPOGRAPHY,
   PRESET_CARDS,
 } from './data/presets';
@@ -18,6 +20,14 @@ const STORAGE_KEY_DRAFT = 'sgs_diy_forge_draft_v4';
 
 function normalizeCard(raw: Partial<GeneralCardData>): GeneralCardData {
   const fallback = PRESET_CARDS[0];
+  const baseImageTransform: ImageTransform = {
+    ...DEFAULT_IMAGE_TRANSFORM,
+    ...(raw.imageTransform ?? {}),
+  };
+  const inGameImageTransform: ImageTransform = {
+    ...DEFAULT_INGAME_IMAGE_TRANSFORM,
+    ...(raw.inGameImageTransform ?? raw.imageTransform ?? {}),
+  };
   return {
     ...fallback,
     ...raw,
@@ -26,10 +36,8 @@ function normalizeCard(raw: Partial<GeneralCardData>): GeneralCardData {
     skills: Array.isArray(raw.skills)
       ? raw.skills.map((s) => ({ ...s }))
       : fallback.skills.map((s) => ({ ...s })),
-    imageTransform: {
-      ...DEFAULT_IMAGE_TRANSFORM,
-      ...(raw.imageTransform ?? {}),
-    },
+    imageTransform: baseImageTransform,
+    inGameImageTransform,
     typography: {
       ...DEFAULT_TYPOGRAPHY,
       ...(raw.typography ?? {}),
@@ -97,6 +105,7 @@ function createBlankCard(): GeneralCardData {
     expansionSeal: '',
     imageUrl: PRESET_CARDS[0].imageUrl,
     imageTransform: { ...DEFAULT_IMAGE_TRANSFORM },
+    inGameImageTransform: { ...DEFAULT_INGAME_IMAGE_TRANSFORM },
     typography: { ...DEFAULT_TYPOGRAPHY },
     updatedAt: Date.now(),
   };
@@ -109,6 +118,9 @@ export default function App() {
   const [savedDeck, setSavedDeck] = useState<GeneralCardData[]>(() => loadSavedDeck());
   const [exportScale, setExportScale] = useState<1 | 2 | 3>(2);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showGitHubSyncModal, setShowGitHubSyncModal] = useState(false);
+  // Session token lives strictly in memory (never written to localStorage/sessionStorage)
+  const [githubAuth, setGithubAuth] = useState<GitHubAuthState | null>(null);
   const [justSaved, setJustSaved] = useState(false);
 
   useEffect(() => {
@@ -135,6 +147,17 @@ export default function App() {
     }));
   }, []);
 
+  const handleUpdateInGameTransform = useCallback((partial: Partial<ImageTransform>) => {
+    setCard((prev) => ({
+      ...prev,
+      inGameImageTransform: {
+        ...(prev.inGameImageTransform ?? prev.imageTransform),
+        ...partial,
+      },
+      updatedAt: Date.now(),
+    }));
+  }, []);
+
   const handleChangeIdentity = useCallback((inGameIdentity: InGameIdentity) => {
     setCard((prev) => ({
       ...prev,
@@ -147,6 +170,14 @@ export default function App() {
     setCard((prev) => ({
       ...prev,
       imageTransform: { ...DEFAULT_IMAGE_TRANSFORM },
+      updatedAt: Date.now(),
+    }));
+  }, []);
+
+  const handleResetInGameTransform = useCallback(() => {
+    setCard((prev) => ({
+      ...prev,
+      inGameImageTransform: { ...DEFAULT_INGAME_IMAGE_TRANSFORM },
       updatedAt: Date.now(),
     }));
   }, []);
@@ -213,6 +244,50 @@ export default function App() {
       updatedAt: Date.now(),
     }));
     setSavedDeck((prev) => [...normalized, ...prev]);
+  };
+
+  const handleSaveDraftAndGetDeck = (): GeneralCardData[] => {
+    const isPresetId = card.id.startsWith('preset-');
+    const savedCopy: GeneralCardData = {
+      ...cloneCard(card),
+      id: isPresetId ? `custom-${Date.now()}` : card.id,
+      updatedAt: Date.now(),
+    };
+    if (isPresetId) {
+      setCard(savedCopy);
+    }
+    const idx = savedDeck.findIndex((item) => item.id === savedCopy.id);
+    const nextDeck =
+      idx >= 0
+        ? savedDeck.map((item, i) => (i === idx ? savedCopy : item))
+        : [savedCopy, ...savedDeck];
+    setSavedDeck(nextDeck);
+    return nextDeck;
+  };
+
+  const handleMergeFromGitHub = (remoteCards: GeneralCardData[]): number => {
+    const normalized = remoteCards.map((item) => normalizeCard(item));
+    setSavedDeck((prev) => {
+      const byId = new Map<string, GeneralCardData>();
+      for (const local of prev) {
+        byId.set(local.id, local);
+      }
+      for (const remote of normalized) {
+        const existing = byId.get(remote.id);
+        if (!existing || (remote.updatedAt ?? 0) >= (existing.updatedAt ?? 0)) {
+          byId.set(remote.id, remote);
+        }
+      }
+      return Array.from(byId.values()).sort(
+        (a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)
+      );
+    });
+    return normalized.length;
+  };
+
+  const handleReplaceFromGitHub = (remoteCards: GeneralCardData[]) => {
+    const normalized = remoteCards.map((item) => normalizeCard(item));
+    setSavedDeck(normalized);
   };
 
   return (
@@ -284,16 +359,22 @@ export default function App() {
             exportScale={exportScale}
             onExportScaleChange={setExportScale}
             onUpdateTransform={handleUpdateTransform}
+            onUpdateInGameTransform={handleUpdateInGameTransform}
             onChangeIdentity={handleChangeIdentity}
             onResetTransform={handleResetTransform}
+            onResetInGameTransform={handleResetInGameTransform}
             onSaveToDeck={handleSaveToDeck}
             justSaved={justSaved}
           />
 
           <EditorPanel
             card={card}
+            stageMode={stageMode}
+            onStageModeChange={setStageMode}
             onChangeCard={setCard}
-            onResetTransform={handleResetTransform}
+            onResetTransform={
+              stageMode === 'card' ? handleResetTransform : handleResetInGameTransform
+            }
           />
         </main>
       )}
@@ -316,16 +397,36 @@ export default function App() {
           onDuplicateCard={handleDuplicateCard}
           onDeleteCard={handleDeleteCard}
           onImportJson={handleImportDeckJson}
+          onOpenGitHubSync={() => setShowGitHubSyncModal(true)}
+          githubUserLogin={githubAuth?.user.login ?? null}
         />
       )}
 
-      {/* Unified Export Modal: Card PNG, In-Game HUD PNG, TXT/MD Skill & Bio Docs, JSON */}
+      {/* Unified Export Modal: Card PNG, In-Game Portrait PNG, TXT/MD Skill & Bio Docs, JSON */}
       {showExportModal && (
         <ExportModal
           card={card}
           exportScale={exportScale}
           onExportScaleChange={setExportScale}
+          onOpenGitHubSync={() => {
+            setShowExportModal(false);
+            setShowGitHubSyncModal(true);
+          }}
           onClose={() => setShowExportModal(false)}
+        />
+      )}
+
+      {/* GitHub Cloud Sync Modal for General Deck */}
+      {showGitHubSyncModal && (
+        <GitHubSyncModal
+          auth={githubAuth}
+          onAuthChange={setGithubAuth}
+          savedDeck={savedDeck}
+          currentDraft={card}
+          onSaveDraftAndGetDeck={handleSaveDraftAndGetDeck}
+          onMergeDeck={handleMergeFromGitHub}
+          onReplaceDeck={handleReplaceFromGitHub}
+          onClose={() => setShowGitHubSyncModal(false)}
         />
       )}
     </div>
